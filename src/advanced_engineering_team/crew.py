@@ -1,32 +1,29 @@
-import os
+"""CrewAI orchestration for the sequential 4-agent engineering pipeline."""
+
+from __future__ import annotations
+
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, crew, task
 
 from .llm import create_llm
+from .observability import RunTracer
 from .tools import DockerCodeExecutor
-
-callbacks = []
-_lf_public = os.environ.get("LANGFUSE_PUBLIC_KEY")
-_lf_secret = os.environ.get("LANGFUSE_SECRET_KEY")
-if _lf_public and _lf_secret:
-    try:
-        from langfuse.callback import CallbackHandler
-        callbacks.append(CallbackHandler())
-    except ImportError:
-        pass
 
 
 @CrewBase
-class AdvancedEngineeringTeam():
+class AdvancedEngineeringTeam:
     """Multi-agent engineering team with per-role LLM configuration."""
 
-    agents_config = 'config/agents.yaml'
-    tasks_config = 'config/tasks.yaml'
+    agents_config = "config/agents.yaml"
+    tasks_config = "config/tasks.yaml"
+
+    output_dir: str = "output"
+    tracer: RunTracer | None = None
 
     @agent
     def engineering_lead(self) -> Agent:
         return Agent(
-            config=self.agents_config['engineering_lead'],
+            config=self.agents_config["engineering_lead"],
             llm=create_llm("engineering_lead"),
             verbose=True,
         )
@@ -34,16 +31,16 @@ class AdvancedEngineeringTeam():
     @agent
     def backend_engineer(self) -> Agent:
         return Agent(
-            config=self.agents_config['backend_engineer'],
+            config=self.agents_config["backend_engineer"],
             llm=create_llm("backend_engineer"),
             verbose=True,
-            tools=[DockerCodeExecutor()],
+            tools=[DockerCodeExecutor(workspace_dir=self.output_dir)],
         )
 
     @agent
     def frontend_engineer(self) -> Agent:
         return Agent(
-            config=self.agents_config['frontend_engineer'],
+            config=self.agents_config["frontend_engineer"],
             llm=create_llm("frontend_engineer"),
             verbose=True,
         )
@@ -51,35 +48,27 @@ class AdvancedEngineeringTeam():
     @agent
     def test_engineer(self) -> Agent:
         return Agent(
-            config=self.agents_config['test_engineer'],
+            config=self.agents_config["test_engineer"],
             llm=create_llm("test_engineer"),
             verbose=True,
-            tools=[DockerCodeExecutor()],
+            tools=[DockerCodeExecutor(workspace_dir=self.output_dir)],
         )
 
     @task
     def design_task(self) -> Task:
-        return Task(
-            config=self.tasks_config['design_task']
-        )
+        return Task(config=self.tasks_config["design_task"])
 
     @task
     def code_task(self) -> Task:
-        return Task(
-            config=self.tasks_config['code_task']
-        )
+        return Task(config=self.tasks_config["code_task"])
 
     @task
     def frontend_task(self) -> Task:
-        return Task(
-            config=self.tasks_config['frontend_task']
-        )
+        return Task(config=self.tasks_config["frontend_task"])
 
     @task
     def test_task(self) -> Task:
-        return Task(
-            config=self.tasks_config['test_task']
-        )
+        return Task(config=self.tasks_config["test_task"])
 
     @crew
     def crew(self) -> Crew:
@@ -88,5 +77,21 @@ class AdvancedEngineeringTeam():
             tasks=self.tasks,
             process=Process.sequential,
             verbose=True,
-            callbacks=callbacks,
+            task_callback=self.tracer.on_task_complete if self.tracer else None,
         )
+
+
+def build_crew(
+    output_dir: str = "output",
+    tracer: RunTracer | None = None,
+) -> Crew:
+    """Instantiate `AdvancedEngineeringTeam` with runtime workspace and tracer wiring."""
+    team = AdvancedEngineeringTeam()
+    team.output_dir = output_dir
+    team.tracer = tracer
+    crew_instance = team.crew()
+    for agent_obj in crew_instance.agents:
+        for tool in getattr(agent_obj, "tools", []) or []:
+            if isinstance(tool, DockerCodeExecutor):
+                tool.workspace_dir = output_dir
+    return crew_instance

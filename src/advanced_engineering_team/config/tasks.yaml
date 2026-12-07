@@ -1,20 +1,21 @@
 design_task:
   description: >
-    Review the requirements and produce a detailed design for {module_name}.
-    The module should contain a class {class_name} and a helper function
-    get_share_price(symbol). Describe every method signature and data structure.
+    Review the requirements and produce a detailed design for {module_name}
+    centered on class {class_name}. Describe every public method signature,
+    return type, error condition, and data structure needed to satisfy the
+    specification.
     Requirements: {requirements}
   expected_output: >
-    A markdown design document with class diagram, method signatures, and
-    data descriptions.
+    A markdown design document with architecture notes, method signatures,
+    data models, and edge-case rules.
   agent: engineering_lead
-  output_file: output/{module_name}_design.md
+  output_file: "{output_dir}/{module_stem}_design.md"
 
 code_task:
   description: >
-    Write the Python module {module_name} containing class {class_name}
-    that implements the design. Include get_share_price(symbol) with mock
-    prices for AAPL, TSLA, GOOGL.
+    Implement the Python module {module_name} containing class {class_name}
+    based on the Engineering Lead's design. Ensure the module is self-contained,
+    handles invalid inputs cleanly, and passes sanity checks in Docker.
     Requirements: {requirements}
   expected_output: >
     Your final answer must contain ONLY the Python code wrapped in a
@@ -22,12 +23,12 @@ code_task:
   agent: backend_engineer
   context:
     - design_task
-  output_file: output/{module_name}
+  output_file: "{output_dir}/{module_name}"
 
 frontend_task:
   description: >
-    Create a Gradio app in app.py that lets a user interact with the
-    {class_name} class from {module_name}. Single-user, simple UI.
+    Create a Gradio app in app.py that imports {class_name} from {module_stem}
+    and lets a user exercise all core workflows cleanly.
     Requirements: {requirements}
   expected_output: >
     Your final answer must contain ONLY the Python code wrapped in a
@@ -35,13 +36,13 @@ frontend_task:
   agent: frontend_engineer
   context:
     - code_task
-  output_file: output/app.py
+  output_file: "{output_dir}/app.py"
 
 test_task:
   description: >
-    Write unit tests for {module_name} in test_{module_name} using unittest.
-    Test all public methods of {class_name}, including edge cases and
-    error conditions (insufficient funds, invalid quantities).
+    Write unit tests for {module_name} in test_{module_name} using unittest
+    (importing from {module_stem}). Test all public methods of {class_name},
+    boundary conditions, and expected exceptions, and verify them in Docker.
     Requirements: {requirements}
   expected_output: >
     Your final answer must contain ONLY the Python code wrapped in a
@@ -49,4 +50,4 @@ test_task:
   agent: test_engineer
   context:
     - code_task
-  output_file: output/test_{module_name}
+  output_file: "{output_dir}/test_{module_name}"
