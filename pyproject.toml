@@ -1,12 +1,24 @@
 [project]
 name = "advanced-engineering-team"
-version = "0.1.0"
-description = "Multi-agent AI software engineering team with Groq, OpenRouter, and LangSmith"
+version = "1.0.0"
+description = "Multi-agent software engineering team built with CrewAI: per-role Groq/OpenRouter models, hardened Docker code execution, AST/unittest verification, and Langfuse observability."
+readme = "README.md"
 requires-python = ">=3.10,<3.13"
 dependencies = [
     "crewai[tools]>=0.108.0,<1.0.0",
     "python-dotenv>=1.0.0",
     "gradio>=5.0.0",
+]
+
+[project.optional-dependencies]
+observability = [
+    "langfuse>=3.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.11.0",
 ]
 
 [project.scripts]
@@ -19,3 +31,13 @@ build-backend = "hatchling.build"
 
 [tool.crewai]
 type = "crew"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
