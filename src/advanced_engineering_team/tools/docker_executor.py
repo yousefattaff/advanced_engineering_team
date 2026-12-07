@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import subprocess
@@ -110,7 +111,9 @@ class DockerCodeExecutor(BaseTool):
 
         if mount_script:
             abs_script_dir = os.path.abspath(script_dir)
-            cmd.extend(["-v", f"{abs_script_dir}:/work:ro", image, "python", f"/work/{script_name}"])
+            cmd.extend(
+                ["-v", f"{abs_script_dir}:/work:ro", image, "python", f"/work/{script_name}"]
+            )
         else:
             cmd.append(image)
         return cmd
@@ -202,12 +205,10 @@ class DockerCodeExecutor(BaseTool):
             return f"Error: {exc}"
         finally:
             if image_tag:
-                try:
+                with contextlib.suppress(Exception):
                     subprocess.run(
                         ["docker", "rmi", "-f", image_tag],
                         capture_output=True,
                         text=True,
                         timeout=15,
                     )
-                except Exception:
-                    pass

@@ -18,24 +18,29 @@ from .postprocess import (  # noqa: E402
     clean_output_files,
     normalize_module_name,
     run_generated_tests,
+    validate_class_name,
     verify_generated_artifacts,
     write_run_report,
 )
 from .tools import check_docker_available  # noqa: E402
 
-DEFAULT_REQUIREMENTS = """
-A simple account management system for a trading simulation platform.
-The system should allow users to create an account, deposit funds, and withdraw funds.
-The system should allow users to record that they have bought or sold shares, providing a quantity.
-The system should calculate the total value of the user's portfolio, and the profit or loss from the initial deposit.
-The system should be able to report the holdings of the user at any point in time.
-The system should be able to report the profit or loss of the user at any point in time.
-The system should be able to list the transactions that the user has made over time.
-The system should prevent the user from withdrawing funds that would leave them with a negative balance, or
-from buying more shares than they can afford, or selling shares that they don't have.
-The system has access to a function get_share_price(symbol) which returns the current price of a share,
-and includes a test implementation that returns fixed prices for AAPL, TSLA, GOOGL.
-""".strip()
+DEFAULT_REQUIREMENTS = (
+    "A simple account management system for a trading simulation platform.\n"
+    "The system should allow users to create an account, deposit funds, and withdraw funds.\n"
+    "The system should allow users to record that they have bought or sold shares, "
+    "providing a quantity.\n"
+    "The system should calculate the total value of the user's portfolio, and the profit or "
+    "loss from the initial deposit.\n"
+    "The system should be able to report the holdings of the user at any point in time.\n"
+    "The system should be able to report the profit or loss of the user at any point in time.\n"
+    "The system should be able to list the transactions that the user has made over time.\n"
+    "The system should prevent the user from withdrawing funds that would leave them with a "
+    "negative balance, or from buying more shares than they can afford, or selling shares "
+    "that they don't have.\n"
+    "The system has access to a function get_share_price(symbol) which returns the current "
+    "price of a share, and includes a test implementation that returns fixed prices for "
+    "AAPL, TSLA, GOOGL."
+)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -103,11 +108,14 @@ def _run_preflight_check() -> int:
         for role, model in get_all_agent_models().items():
             print(f"  - {role}: {model}")
 
-    print(f"Docker      : {'OK (' + docker_info + ')' if docker_ok else 'UNAVAILABLE (' + docker_info + ')'}")
+    docker_status = f"OK ({docker_info})" if docker_ok else f"UNAVAILABLE ({docker_info})"
+    print(f"Docker      : {docker_status}")
     return 1 if errors else 0
 
 
-def _run_dry_run(inputs: dict[str, str], output_dir: Path, module_stem: str, module_name: str) -> int:
+def _run_dry_run(
+    inputs: dict[str, str], output_dir: Path, module_stem: str, module_name: str
+) -> int:
     errors = validate_environment()
     print("Dry Run — Advanced Engineering Team (no LLM calls)")
     print("-" * 52)
@@ -119,7 +127,9 @@ def _run_dry_run(inputs: dict[str, str], output_dir: Path, module_stem: str, mod
     print(f"  - {output_dir / module_name}")
     print(f"  - {output_dir / 'app.py'}")
     print(f"  - {output_dir / f'test_{module_name}'}")
-    print(f"Requirements: {inputs['requirements'][:120]}{'...' if len(inputs['requirements']) > 120 else ''}")
+    req_preview = inputs["requirements"][:120]
+    suffix = "..." if len(inputs["requirements"]) > 120 else ""
+    print(f"Requirements: {req_preview}{suffix}")
     if not errors:
         print("Models      :")
         for role, model in get_all_agent_models().items():
